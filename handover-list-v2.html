@@ -1,0 +1,2201 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>業務引き継ぎリスト - 本番環境</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Google API -->
+    <script src="https://apis.google.com/js/api.js"></script>
+    <script src="https://accounts.google.com/gsi/client"></script>
+    
+    <style>
+        :root {
+            --color-primary: #2563EB;
+            --color-primary-dark: #1D4ED8;
+            --color-primary-light: #3B82F6;
+            --color-secondary: #7C3AED;
+            --color-accent: #F59E0B;
+            --color-success: #10B981;
+            --color-warning: #F59E0B;
+            --color-error: #EF4444;
+            --color-bg: #F8FAFC;
+            --color-surface: #FFFFFF;
+            --color-border: #E2E8F0;
+            --color-text: #1E293B;
+            --color-text-secondary: #64748B;
+        }
+
+        * {
+            font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--color-bg);
+            color: var(--color-text);
+            min-height: 100vh;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* スクロールバー */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+
+        /* サイドバー */
+        .sidebar {
+            width: 280px;
+            min-width: 280px;
+            background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%);
+            color: white;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            overflow-y: auto;
+            z-index: 100;
+        }
+
+        .sidebar-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 20px;
+            margin: 4px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            font-size: 14px;
+            color: #94A3B8;
+        }
+
+        .sidebar-nav-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+        }
+
+        .sidebar-nav-item.active {
+            background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+
+        .sidebar-nav-item .nav-icon {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-size: 18px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-nav-item.active .nav-icon {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* メインコンテンツ */
+        .main-content {
+            margin-left: 280px;
+            min-height: 100vh;
+        }
+
+        /* ヘッダー */
+        .top-header {
+            background: white;
+            border-bottom: 1px solid var(--color-border);
+            padding: 16px 32px;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        /* カード */
+        .card {
+            background: white;
+            border: 1px solid var(--color-border);
+            border-radius: 16px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+            transition: all 0.2s ease;
+        }
+
+        .card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        /* ボタン */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+            color: white;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--color-primary);
+            border: 2px solid var(--color-border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--color-primary);
+            background: #EFF6FF;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--color-success) 0%, #059669 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--color-error);
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        /* 入力フィールド */
+        .input-field {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--color-border);
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            background: white;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .input-field::placeholder {
+            color: #94A3B8;
+        }
+
+        /* ステップコンテンツ */
+        .step-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .step-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* メンバーカード */
+        .member-card {
+            background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);
+            border: 1px solid var(--color-border);
+            border-radius: 12px;
+            padding: 16px;
+            position: relative;
+        }
+
+        .member-card.source {
+            border-left: 4px solid var(--color-primary);
+        }
+
+        .member-card.target {
+            border-left: 4px solid var(--color-secondary);
+        }
+
+        /* ガントチャート */
+        .gantt-container {
+            overflow-x: auto;
+            background: #FAFBFC;
+            border-radius: 12px;
+            border: 1px solid var(--color-border);
+        }
+
+        .gantt-header {
+            display: flex;
+            border-bottom: 2px solid var(--color-border);
+            background: white;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .gantt-row {
+            display: flex;
+            border-bottom: 1px solid #E2E8F0;
+            min-height: 48px;
+        }
+
+        .gantt-row:hover {
+            background: #F8FAFC;
+        }
+
+        .gantt-task-name {
+            width: 200px;
+            min-width: 200px;
+            padding: 12px 16px;
+            font-size: 13px;
+            font-weight: 500;
+            border-right: 1px solid var(--color-border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: white;
+        }
+
+        .gantt-timeline {
+            flex: 1;
+            position: relative;
+            display: flex;
+        }
+
+        .gantt-day {
+            flex: 1;
+            min-width: 40px;
+            border-right: 1px solid #F1F5F9;
+            position: relative;
+        }
+
+        .gantt-day.weekend {
+            background: #FEF3C7;
+        }
+
+        .gantt-day.today {
+            background: #DBEAFE;
+        }
+
+        .gantt-bar {
+            position: absolute;
+            height: 28px;
+            border-radius: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            z-index: 5;
+        }
+
+        .gantt-bar:hover {
+            transform: translateY(-50%) scale(1.02);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .gantt-bar.not-started {
+            background: linear-gradient(135deg, #94A3B8 0%, #64748B 100%);
+        }
+
+        .gantt-bar.in-progress {
+            background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+        }
+
+        .gantt-bar.completed {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+        }
+
+        /* トースト */
+        #toastContainer {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9999;
+        }
+
+        .toast {
+            background: white;
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideIn 0.3s ease;
+            min-width: 300px;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .toast.removing {
+            animation: slideOut 0.3s ease forwards;
+        }
+
+        @keyframes slideOut {
+            to { transform: translateX(100%); opacity: 0; }
+        }
+
+        .toast-success { border-left: 4px solid var(--color-success); }
+        .toast-error { border-left: 4px solid var(--color-error); }
+        .toast-info { border-left: 4px solid var(--color-primary); }
+        .toast-warning { border-left: 4px solid var(--color-warning); }
+
+        /* 進捗バッジ */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-badge.not-started {
+            background: #F1F5F9;
+            color: #64748B;
+        }
+
+        .status-badge.in-progress {
+            background: #FEF3C7;
+            color: #B45309;
+        }
+
+        .status-badge.completed {
+            background: #D1FAE5;
+            color: #065F46;
+        }
+
+        /* プログレスリング */
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+
+        /* ツール情報 */
+        .tool-item {
+            background: #F8FAFC;
+            border: 1px solid var(--color-border);
+            border-radius: 12px;
+            padding: 16px;
+            position: relative;
+        }
+
+        .tool-item .delete-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: #FEE2E2;
+            color: var(--color-error);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .tool-item .delete-btn:hover {
+            background: var(--color-error);
+            color: white;
+        }
+
+        /* プロセスフロー */
+        .process-flow {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);
+            border-radius: 12px;
+        }
+
+        .process-node {
+            min-width: 120px;
+            padding: 16px;
+            background: white;
+            border: 2px solid var(--color-border);
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .process-node:hover {
+            border-color: var(--color-primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .process-node.active {
+            border-color: var(--color-primary);
+            background: #EFF6FF;
+        }
+
+        .process-arrow {
+            font-size: 24px;
+            color: #94A3B8;
+        }
+
+        /* Google連携ボタン */
+        .google-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 24px;
+            background: white;
+            border: 2px solid var(--color-border);
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .google-btn:hover {
+            border-color: #4285F4;
+            background: #F8FAFC;
+        }
+
+        .google-btn img {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* 表示期間切り替え */
+        .view-toggle {
+            display: flex;
+            background: #F1F5F9;
+            border-radius: 8px;
+            padding: 4px;
+        }
+
+        .view-toggle button {
+            padding: 8px 16px;
+            border: none;
+            background: transparent;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #64748B;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .view-toggle button.active {
+            background: white;
+            color: var(--color-primary);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        /* セクションヘッダー */
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .section-header .icon {
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            font-size: 24px;
+        }
+
+        .section-header h2 {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        /* 完了率表示 */
+        .completion-display {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 20px;
+            background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+            border-radius: 12px;
+        }
+
+        /* レスポンシブ */
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: 80px;
+                min-width: 80px;
+            }
+            
+            .sidebar-nav-item span:not(.nav-icon) {
+                display: none;
+            }
+            
+            .main-content {
+                margin-left: 80px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- トースト通知 -->
+    <div id="toastContainer"></div>
+
+    <!-- サイドバー -->
+    <aside class="sidebar">
+        <div class="p-6">
+            <div class="flex items-center gap-3 mb-2">
+                <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center text-white text-xl">
+                    📋
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-white">引き継ぎリスト</h1>
+                    <p class="text-xs text-slate-400">Business Handover</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 進捗表示 -->
+        <div class="px-6 mb-6">
+            <div class="bg-slate-800 rounded-xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs text-slate-400">全体進捗</span>
+                    <span id="totalProgressText" class="text-sm font-bold text-white">0%</span>
+                </div>
+                <div class="h-2 bg-slate-700 rounded-full overflow-hidden">
+                    <div id="totalProgressBar" class="h-full bg-gradient-to-r from-blue-500 to-purple-500 transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ナビゲーション -->
+        <nav class="px-2">
+            <div class="text-xs text-slate-500 font-semibold px-4 mb-2">メニュー</div>
+            
+            <div class="sidebar-nav-item active" data-step="1" onclick="showStep(1)">
+                <span class="nav-icon">📁</span>
+                <span>資料・ツール管理</span>
+            </div>
+            
+            <div class="sidebar-nav-item" data-step="2" onclick="showStep(2)">
+                <span class="nav-icon">📝</span>
+                <span>案件説明</span>
+            </div>
+            
+            <div class="sidebar-nav-item" data-step="3" onclick="showStep(3)">
+                <span class="nav-icon">🔀</span>
+                <span>案件の構造化</span>
+            </div>
+            
+            <div class="sidebar-nav-item" data-step="4" onclick="showStep(4)">
+                <span class="nav-icon">📅</span>
+                <span>スケジュール</span>
+            </div>
+            
+            <div class="sidebar-nav-item" data-step="5" onclick="showStep(5)">
+                <span class="nav-icon">📢</span>
+                <span>アジェンダ作成</span>
+            </div>
+            
+            <div class="sidebar-nav-item" data-step="6" onclick="showStep(6)">
+                <span class="nav-icon">🗓️</span>
+                <span>MTG日程調整</span>
+            </div>
+        </nav>
+
+        <!-- Google連携状態 -->
+        <div class="mt-auto px-6 py-6">
+            <div class="bg-slate-800 rounded-xl p-4">
+                <div class="flex items-center gap-3 mb-3">
+                    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5">
+                    <span class="text-sm text-white font-medium">Google連携</span>
+                </div>
+                <div id="googleStatus" class="text-xs text-slate-400">
+                    未接続
+                </div>
+                <button id="googleConnectBtn" onclick="handleGoogleAuth()" class="w-full mt-3 py-2 bg-slate-700 hover:bg-slate-600 text-white text-xs font-medium rounded-lg transition-colors">
+                    連携する
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- メインコンテンツ -->
+    <main class="main-content">
+        <!-- トップヘッダー -->
+        <header class="top-header">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 id="currentStepTitle" class="text-xl font-bold text-gray-900">STEP 1: 資料・ツール管理</h2>
+                    <p id="currentStepDesc" class="text-sm text-gray-500">引き継ぎに必要な資料とツール情報を整理します</p>
+                </div>
+                
+                <!-- 引継ぎメンバー表示 -->
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                            <span class="text-blue-600 text-sm">→</span>
+                        </div>
+                        <div>
+                            <div class="text-xs text-gray-500">引継ぎ元</div>
+                            <div id="headerSourceName" class="text-sm font-semibold text-gray-800">未設定</div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-2xl text-gray-300">→</div>
+                    
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
+                            <span class="text-purple-600 text-sm">←</span>
+                        </div>
+                        <div>
+                            <div class="text-xs text-gray-500">引継ぎ先</div>
+                            <div id="headerTargetName" class="text-sm font-semibold text-gray-800">未設定</div>
+                        </div>
+                    </div>
+                    
+                    <button onclick="openMemberModal()" class="btn btn-secondary btn-sm">
+                        👥 メンバー編集
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- コンテンツエリア -->
+        <div class="p-8">
+            <!-- ========== STEP 1: 資料・ツール管理 ========== -->
+            <div id="step-1" class="step-content active">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- プロジェクト情報 -->
+                    <div class="card p-6">
+                        <div class="section-header">
+                            <div class="icon bg-blue-100 text-blue-600">📋</div>
+                            <div>
+                                <h2>プロジェクト情報</h2>
+                                <p class="text-sm text-gray-500">基本情報を入力してください</p>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-5">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">プロジェクト名 <span class="text-red-500">*</span></label>
+                                <input type="text" id="projectName" class="input-field" placeholder="例: 顧客A向けシステム開発">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">クライアント名 <span class="text-red-500">*</span></label>
+                                <input type="text" id="clientName" class="input-field" placeholder="例: 株式会社○○">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">案件概要</label>
+                                <textarea id="projectOverview" class="input-field" rows="4" placeholder="プロジェクトの背景、目的、スコープを記入"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ツール・アカウント情報 -->
+                    <div class="card p-6">
+                        <div class="section-header">
+                            <div class="icon bg-purple-100 text-purple-600">🔧</div>
+                            <div>
+                                <h2>ツール・アカウント</h2>
+                                <p class="text-sm text-gray-500">利用ツールとアクセス情報</p>
+                            </div>
+                        </div>
+                        
+                        <div id="toolsContainer" class="space-y-4 mb-4">
+                            <div class="tool-item" data-tool-id="0">
+                                <button class="delete-btn" onclick="removeTool(0)">✕</button>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">ツール名</label>
+                                        <input type="text" class="input-field tool-name" placeholder="例: Slack">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">URL</label>
+                                        <input type="text" class="input-field tool-url" placeholder="https://...">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">ユーザーID</label>
+                                        <input type="text" class="input-field tool-userid" placeholder="user@example.com">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">パスワード</label>
+                                        <input type="password" class="input-field tool-password" placeholder="••••••••">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button onclick="addTool()" class="btn btn-secondary w-full">
+                            ＋ ツールを追加
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 資料格納 -->
+                <div class="card p-6 mt-8">
+                    <div class="section-header">
+                        <div class="icon bg-green-100 text-green-600">📂</div>
+                        <div>
+                            <h2>資料格納</h2>
+                            <p class="text-sm text-gray-500">引継ぎ資料・補足資料を管理</p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">📁 引継ぎ資料</label>
+                            <div id="mainDocArea" class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-colors" onclick="document.getElementById('mainDocInput').click()">
+                                <div class="text-3xl mb-2">📄</div>
+                                <p class="text-sm text-gray-600">クリックまたはドラッグ&ドロップ</p>
+                                <p class="text-xs text-gray-400 mt-1">対応形式: PDF, Word, Excel, テキスト</p>
+                            </div>
+                            <input type="file" id="mainDocInput" class="hidden" multiple>
+                            <div id="mainDocList" class="mt-3 space-y-2"></div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">📎 補足資料</label>
+                            <div id="subDocArea" class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center cursor-pointer hover:border-purple-400 hover:bg-purple-50 transition-colors" onclick="document.getElementById('subDocInput').click()">
+                                <div class="text-3xl mb-2">📑</div>
+                                <p class="text-sm text-gray-600">クリックまたはドラッグ&ドロップ</p>
+                                <p class="text-xs text-gray-400 mt-1">議事録、提案書など</p>
+                            </div>
+                            <input type="file" id="subDocInput" class="hidden" multiple>
+                            <div id="subDocList" class="mt-3 space-y-2"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">📝 議事録・提案書サマリー</label>
+                        <textarea id="documentSummary" class="input-field" rows="4" placeholder="これまでの会議内容、提案内容などの要約を記入"></textarea>
+                    </div>
+                </div>
+
+                <div class="flex justify-end mt-6">
+                    <button onclick="saveStep1(); showStep(2)" class="btn btn-primary">
+                        次へ: 案件説明 →
+                    </button>
+                </div>
+            </div>
+
+            <!-- ========== STEP 2: 案件説明 ========== -->
+            <div id="step-2" class="step-content">
+                <div class="card p-6">
+                    <div class="section-header">
+                        <div class="icon bg-orange-100 text-orange-600">📝</div>
+                        <div>
+                            <h2>案件説明</h2>
+                            <p class="text-sm text-gray-500">案件の背景・目的・スコープを説明</p>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">案件の背景・目的 <span class="text-red-500">*</span></label>
+                            <textarea id="issueBackground" class="input-field" rows="5" placeholder="なぜこのプロジェクトが立ち上がったのか、目的は何か"></textarea>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">スコープ・制約事項</label>
+                            <textarea id="issueScope" class="input-field" rows="4" placeholder="プロジェクトのスコープ、制約事項、注意点"></textarea>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">過去のトラブル・注意点</label>
+                            <textarea id="issueTroubles" class="input-field" rows="3" placeholder="過去に発生したトラブル、今後注意すべき点"></textarea>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">依存関係・関連案件</label>
+                            <textarea id="issueDependencies" class="input-field" rows="3" placeholder="関連する他のプロジェクト、依存関係"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-between mt-6">
+                    <button onclick="showStep(1)" class="btn btn-secondary">
+                        ← 戻る
+                    </button>
+                    <button onclick="saveStep2(); showStep(3)" class="btn btn-primary">
+                        次へ: 案件の構造化 →
+                    </button>
+                </div>
+            </div>
+
+            <!-- ========== STEP 3: 案件の構造化 ========== -->
+            <div id="step-3" class="step-content">
+                <div class="card p-6 mb-6">
+                    <div class="section-header">
+                        <div class="icon bg-cyan-100 text-cyan-600">🔀</div>
+                        <div>
+                            <h2>業務プロセス全体図</h2>
+                            <p class="text-sm text-gray-500">業務全体の流れを可視化</p>
+                        </div>
+                    </div>
+                    
+                    <div class="process-flow" id="processFlowContainer">
+                        <div class="process-node" data-step="1" onclick="highlightProcess(1)">
+                            <div class="text-2xl mb-2">📁</div>
+                            <div class="text-sm font-semibold">資料準備</div>
+                        </div>
+                        <div class="process-arrow">→</div>
+                        <div class="process-node" data-step="2" onclick="highlightProcess(2)">
+                            <div class="text-2xl mb-2">📝</div>
+                            <div class="text-sm font-semibold">案件分析</div>
+                        </div>
+                        <div class="process-arrow">→</div>
+                        <div class="process-node active" data-step="3" onclick="highlightProcess(3)">
+                            <div class="text-2xl mb-2">🔀</div>
+                            <div class="text-sm font-semibold">構造化</div>
+                        </div>
+                        <div class="process-arrow">→</div>
+                        <div class="process-node" data-step="4" onclick="highlightProcess(4)">
+                            <div class="text-2xl mb-2">📅</div>
+                            <div class="text-sm font-semibold">スケジュール</div>
+                        </div>
+                        <div class="process-arrow">→</div>
+                        <div class="process-node" data-step="5" onclick="highlightProcess(5)">
+                            <div class="text-2xl mb-2">📢</div>
+                            <div class="text-sm font-semibold">アジェンダ</div>
+                        </div>
+                        <div class="process-arrow">→</div>
+                        <div class="process-node" data-step="6" onclick="highlightProcess(6)">
+                            <div class="text-2xl mb-2">✅</div>
+                            <div class="text-sm font-semibold">完了</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 p-4 bg-blue-50 rounded-lg">
+                        <p class="text-sm text-blue-700">
+                            💡 <strong>現在地：</strong>構造化フェーズ - タスクを細分化して引継ぎ範囲を明確にします
+                        </p>
+                    </div>
+                </div>
+
+                <div class="card p-6">
+                    <div class="section-header">
+                        <div class="icon bg-indigo-100 text-indigo-600">📋</div>
+                        <div>
+                            <h2>タスク細分化</h2>
+                            <p class="text-sm text-gray-500">引継ぎタスクを明確化</p>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">タスク一覧</label>
+                        <textarea id="taskListInput" class="input-field font-mono" rows="8" placeholder="例:
+1. クライアント情報収集
+2. プロジェクト全体像把握
+3. 引継ぎ期間の決定
+4. チーム構成の確認
+5. 初回ミーティング実施"></textarea>
+                        <p class="text-xs text-gray-500 mt-2">💡 1行に1タスクを入力。「タスクをスケジュールに反映」ボタンでガントチャートに自動追加されます</p>
+                    </div>
+                    
+                    <button onclick="syncTasksToGantt()" class="btn btn-primary w-full mt-4">
+                        📅 タスクをスケジュールに反映
+                    </button>
+                </div>
+
+                <div class="flex justify-between mt-6">
+                    <button onclick="showStep(2)" class="btn btn-secondary">
+                        ← 戻る
+                    </button>
+                    <button onclick="saveStep3(); showStep(4)" class="btn btn-primary">
+                        次へ: スケジュール →
+                    </button>
+                </div>
+            </div>
+
+            <!-- ========== STEP 4: スケジュール ========== -->
+            <div id="step-4" class="step-content">
+                <div class="card p-6 mb-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="section-header mb-0">
+                            <div class="icon bg-green-100 text-green-600">📅</div>
+                            <div>
+                                <h2>ガントチャート</h2>
+                                <p class="text-sm text-gray-500">タスクスケジュールを視覚化</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center gap-4">
+                            <!-- 表示期間切り替え -->
+                            <div class="view-toggle">
+                                <button class="active" onclick="setGanttView('week')">1週間</button>
+                                <button onclick="setGanttView('2weeks')">2週間</button>
+                                <button onclick="setGanttView('month')">1か月</button>
+                            </div>
+                            
+                            <button onclick="addGanttTask()" class="btn btn-secondary btn-sm">
+                                ＋ タスク追加
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 進捗サマリー -->
+                    <div class="completion-display mb-6">
+                        <svg class="progress-ring" width="80" height="80">
+                            <circle cx="40" cy="40" r="35" stroke="#E2E8F0" stroke-width="8" fill="none"/>
+                            <circle id="progressCircle" cx="40" cy="40" r="35" stroke="#3B82F6" stroke-width="8" fill="none" 
+                                stroke-dasharray="220" stroke-dashoffset="220" stroke-linecap="round"/>
+                        </svg>
+                        <div>
+                            <div class="text-3xl font-bold text-blue-600" id="completionRate">0%</div>
+                            <div class="text-sm text-gray-600">タスク完了率</div>
+                        </div>
+                        <div class="ml-8 grid grid-cols-3 gap-6">
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-gray-400" id="notStartedCount">0</div>
+                                <div class="text-xs text-gray-500">未着手</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-amber-500" id="inProgressCount">0</div>
+                                <div class="text-xs text-gray-500">進行中</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-green-500" id="completedCount">0</div>
+                                <div class="text-xs text-gray-500">完了</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- タスク入力エリア -->
+                    <div id="ganttTasksContainer" class="space-y-3 mb-6">
+                        <div class="gantt-task-row-input grid grid-cols-12 gap-2 items-center p-3 bg-gray-50 rounded-lg" data-task-id="0">
+                            <input type="text" class="input-field col-span-4 task-name" placeholder="タスク名">
+                            <input type="date" class="input-field col-span-2 task-start">
+                            <input type="date" class="input-field col-span-2 task-end">
+                            <select class="input-field col-span-2 task-status">
+                                <option value="not-started">⏳ 未着手</option>
+                                <option value="in-progress">🔄 進行中</option>
+                                <option value="completed">✅ 完了</option>
+                            </select>
+                            <div class="col-span-2 flex gap-2">
+                                <button onclick="removeGanttTask(0)" class="btn btn-sm bg-red-100 text-red-600 hover:bg-red-200">削除</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ガントチャート表示 -->
+                    <div id="ganttChartDisplay" class="gantt-container">
+                        <div class="p-8 text-center text-gray-500">
+                            <div class="text-4xl mb-2">📊</div>
+                            <p>タスクを入力するとガントチャートが表示されます</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-between mt-6">
+                    <button onclick="showStep(3)" class="btn btn-secondary">
+                        ← 戻る
+                    </button>
+                    <button onclick="saveStep4(); showStep(5)" class="btn btn-primary">
+                        次へ: アジェンダ作成 →
+                    </button>
+                </div>
+            </div>
+
+            <!-- ========== STEP 5: アジェンダ作成 ========== -->
+            <div id="step-5" class="step-content">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="card p-6">
+                        <div class="section-header">
+                            <div class="icon bg-amber-100 text-amber-600">📢</div>
+                            <div>
+                                <h2>アジェンダ作成</h2>
+                                <p class="text-sm text-gray-500">引継ぎMTGのアジェンダを自動生成</p>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">MTGタイトル</label>
+                                <input type="text" id="agendaTitle" class="input-field" placeholder="例: 第1回 業務引継ぎMTG">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">MTG日時</label>
+                                <input type="datetime-local" id="agendaMeetingTime" class="input-field">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">送信先メールアドレス <span class="text-red-500">*</span></label>
+                                <input type="email" id="agendaRecipient" class="input-field" placeholder="recipient@company.com">
+                            </div>
+                            
+                            <button onclick="generateAgenda()" class="btn btn-secondary w-full">
+                                🤖 アジェンダを自動生成
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="card p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-bold text-gray-800">アジェンダ内容</h3>
+                            <button onclick="copyAgenda()" class="btn btn-sm btn-secondary">
+                                📋 コピー
+                            </button>
+                        </div>
+                        
+                        <textarea id="agendaContent" class="input-field font-mono text-sm" rows="16" placeholder="アジェンダ内容がここに表示されます..."></textarea>
+                    </div>
+                </div>
+
+                <div class="card p-6 mt-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4">📧 メール送信</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <button onclick="sendViaGmail()" class="btn btn-primary h-14">
+                            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Gmail" class="w-5 h-5">
+                            Gmailで送信
+                        </button>
+                        
+                        <button onclick="sendViaMailto()" class="btn btn-secondary h-14">
+                            📧 標準メーラーで送信
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex justify-between mt-6">
+                    <button onclick="showStep(4)" class="btn btn-secondary">
+                        ← 戻る
+                    </button>
+                    <button onclick="saveStep5(); showStep(6)" class="btn btn-primary">
+                        次へ: MTG日程調整 →
+                    </button>
+                </div>
+            </div>
+
+            <!-- ========== STEP 6: MTG日程調整 ========== -->
+            <div id="step-6" class="step-content">
+                <div class="card p-6 mb-6">
+                    <div class="section-header">
+                        <div class="icon bg-red-100 text-red-600">🗓️</div>
+                        <div>
+                            <h2>引継ぎMTG日程調整</h2>
+                            <p class="text-sm text-gray-500">Googleカレンダーと連携してMTGを設定</p>
+                        </div>
+                    </div>
+
+                    <!-- Google連携状態 -->
+                    <div id="calendarConnectionStatus" class="p-4 bg-gray-50 rounded-lg mb-6">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-6 h-6">
+                                <div>
+                                    <div class="font-semibold text-gray-800">Googleカレンダー連携</div>
+                                    <div id="calendarStatusText" class="text-sm text-gray-500">未接続</div>
+                                </div>
+                            </div>
+                            <button id="calendarConnectBtn" onclick="connectGoogleCalendar()" class="btn btn-primary">
+                                連携する
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- MTG設定フォーム -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">MTGタイトル</label>
+                                <input type="text" id="mtgTitle" class="input-field" placeholder="例: 業務引継ぎMTG（週次）">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">開始日時</label>
+                                <input type="datetime-local" id="mtgStartTime" class="input-field">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">終了日時</label>
+                                <input type="datetime-local" id="mtgEndTime" class="input-field">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">繰り返し</label>
+                                <select id="mtgRecurrence" class="input-field">
+                                    <option value="none">繰り返しなし</option>
+                                    <option value="daily">毎日</option>
+                                    <option value="weekly">毎週</option>
+                                    <option value="biweekly">隔週</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">参加者</label>
+                                <div id="mtgAttendeesContainer" class="space-y-2">
+                                    <input type="email" class="input-field attendee-email" placeholder="参加者のメールアドレス">
+                                </div>
+                                <button onclick="addAttendee()" class="btn btn-sm btn-secondary mt-2">
+                                    ＋ 参加者を追加
+                                </button>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">MTG説明</label>
+                                <textarea id="mtgDescription" class="input-field" rows="4" placeholder="MTGの目的や内容を記載"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 flex gap-4">
+                        <button onclick="createCalendarEvent()" class="btn btn-primary flex-1">
+                            🗓️ Googleカレンダーに登録
+                        </button>
+                        <button onclick="openGoogleCalendar()" class="btn btn-secondary">
+                            📅 カレンダーを開く
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 引継ぎ完了 -->
+                <div class="card p-6 bg-gradient-to-br from-green-50 to-emerald-50 border-green-200">
+                    <div class="text-center">
+                        <div class="text-5xl mb-4">🎉</div>
+                        <h3 class="text-2xl font-bold text-green-800 mb-2">引継ぎ準備完了！</h3>
+                        <p class="text-green-700 mb-6">すべてのステップが完了しました。引継ぎMTGを開始してください。</p>
+                        
+                        <button onclick="completeHandover()" class="btn btn-success text-lg px-8 py-4">
+                            ✅ 引継ぎを完了する
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex justify-start mt-6">
+                    <button onclick="showStep(5)" class="btn btn-secondary">
+                        ← 戻る
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- メンバー編集モーダル -->
+    <div id="memberModal" class="fixed inset-0 bg-black bg-opacity-50 z-[200] hidden items-center justify-center">
+        <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[80vh] overflow-y-auto m-4">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xl font-bold text-gray-900">👥 引継ぎメンバー管理</h3>
+                    <button onclick="closeMemberModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center">
+                        ✕
+                    </button>
+                </div>
+            </div>
+            
+            <div class="p-6">
+                <!-- 引継ぎ元 -->
+                <div class="mb-8">
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 class="text-lg font-semibold text-blue-700">📤 引継ぎ元</h4>
+                        <button onclick="addSourceMember()" class="btn btn-sm btn-secondary">
+                            ＋ 追加
+                        </button>
+                    </div>
+                    <div id="sourceMembersContainer" class="space-y-3">
+                        <div class="member-card source" data-member-id="source-0">
+                            <button onclick="removeSourceMember('source-0')" class="absolute top-2 right-2 w-6 h-6 rounded bg-red-100 text-red-600 hover:bg-red-200 text-xs">✕</button>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-600 mb-1">氏名</label>
+                                    <input type="text" class="input-field source-name" placeholder="山田 太郎">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-600 mb-1">メールアドレス</label>
+                                    <input type="email" class="input-field source-email" placeholder="yamada@company.com">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 引継ぎ先 -->
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 class="text-lg font-semibold text-purple-700">📥 引継ぎ先</h4>
+                        <button onclick="addTargetMember()" class="btn btn-sm btn-secondary">
+                            ＋ 追加
+                        </button>
+                    </div>
+                    <div id="targetMembersContainer" class="space-y-3">
+                        <div class="member-card target" data-member-id="target-0">
+                            <button onclick="removeTargetMember('target-0')" class="absolute top-2 right-2 w-6 h-6 rounded bg-red-100 text-red-600 hover:bg-red-200 text-xs">✕</button>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-600 mb-1">氏名</label>
+                                    <input type="text" class="input-field target-name" placeholder="鈴木 花子">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-600 mb-1">メールアドレス</label>
+                                    <input type="email" class="input-field target-email" placeholder="suzuki@company.com">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="p-6 border-t border-gray-200 flex justify-end gap-3">
+                <button onclick="closeMemberModal()" class="btn btn-secondary">
+                    キャンセル
+                </button>
+                <button onclick="saveMemberSettings()" class="btn btn-primary">
+                    💾 保存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============ グローバル状態管理 ============
+        const appState = {
+            currentStep: 1,
+            googleConnected: false,
+            googleAccessToken: null,
+            ganttViewMode: 'week', // week, 2weeks, month
+            members: {
+                source: [],
+                target: []
+            },
+            data: {
+                step1: { projectName: '', clientName: '', overview: '', tools: [], documents: { main: [], sub: [] }, summary: '' },
+                step2: { background: '', scope: '', troubles: '', dependencies: '' },
+                step3: { tasks: [] },
+                step4: { ganttTasks: [] },
+                step5: { title: '', meetingTime: '', recipient: '', content: '' },
+                step6: { mtgTitle: '', startTime: '', endTime: '', recurrence: 'none', attendees: [], description: '' }
+            }
+        };
+
+        let toolCounter = 1;
+        let ganttTaskCounter = 1;
+        let sourceMemberCounter = 1;
+        let targetMemberCounter = 1;
+
+        // ============ Google API設定 ============
+        // 本番環境では、Google Cloud Consoleで取得したクライアントIDを設定してください
+        const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com';
+        const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/gmail.send';
+
+        // ============ 初期化 ============
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromStorage();
+            initializeGoogleAPI();
+            setupEventListeners();
+            updateProgressDisplay();
+            renderGanttChart();
+        });
+
+        function initializeGoogleAPI() {
+            // Google APIの初期化
+            // 本番環境では適切なクライアントIDを設定してください
+            if (GOOGLE_CLIENT_ID !== 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com') {
+                google.accounts.id.initialize({
+                    client_id: GOOGLE_CLIENT_ID,
+                    callback: handleGoogleCredentialResponse
+                });
+            }
+        }
+
+        function setupEventListeners() {
+            // タスク入力の変更監視
+            document.querySelectorAll('.gantt-task-row-input input, .gantt-task-row-input select').forEach(el => {
+                el.addEventListener('change', () => {
+                    saveGanttTasks();
+                    renderGanttChart();
+                    updateProgressDisplay();
+                });
+            });
+
+            // 入力フィールドの自動保存
+            document.querySelectorAll('input, textarea, select').forEach(el => {
+                el.addEventListener('change', saveToStorage);
+            });
+        }
+
+        // ============ ステップ切り替え ============
+        function showStep(step) {
+            // 現在のステップのデータを保存
+            saveCurrentStepData();
+            
+            // ステップコンテンツの切り替え
+            document.querySelectorAll('.step-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(`step-${step}`).classList.add('active');
+            
+            // サイドバーのアクティブ状態更新
+            document.querySelectorAll('.sidebar-nav-item').forEach(el => {
+                el.classList.remove('active');
+                if (parseInt(el.dataset.step) === step) {
+                    el.classList.add('active');
+                }
+            });
+            
+            // ヘッダー更新
+            updateStepHeader(step);
+            
+            appState.currentStep = step;
+            
+            // Step 5に移動した場合、アジェンダを自動生成
+            if (step === 5) {
+                generateAgenda();
+            }
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateStepHeader(step) {
+            const headers = {
+                1: { title: 'STEP 1: 資料・ツール管理', desc: '引き継ぎに必要な資料とツール情報を整理します' },
+                2: { title: 'STEP 2: 案件説明', desc: '案件の背景・目的・スコープを説明します' },
+                3: { title: 'STEP 3: 案件の構造化', desc: '業務プロセスを可視化し、タスクを細分化します' },
+                4: { title: 'STEP 4: スケジュール', desc: 'ガントチャートでタスクスケジュールを管理します' },
+                5: { title: 'STEP 5: アジェンダ作成', desc: '引継ぎMTGのアジェンダを作成・送信します' },
+                6: { title: 'STEP 6: MTG日程調整', desc: 'Googleカレンダーと連携してMTGを設定します' }
+            };
+            
+            document.getElementById('currentStepTitle').textContent = headers[step].title;
+            document.getElementById('currentStepDesc').textContent = headers[step].desc;
+        }
+
+        // ============ トースト通知 ============
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            
+            const icons = { success: '✅', error: '❌', info: 'ℹ️', warning: '⚠️' };
+            toast.innerHTML = `
+                <span class="text-xl">${icons[type]}</span>
+                <span class="flex-1 text-sm font-medium text-gray-700">${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.add('removing');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // ============ ツール管理 ============
+        function addTool() {
+            const container = document.getElementById('toolsContainer');
+            const id = toolCounter++;
+            
+            const html = `
+                <div class="tool-item" data-tool-id="${id}">
+                    <button class="delete-btn" onclick="removeTool(${id})">✕</button>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">ツール名</label>
+                            <input type="text" class="input-field tool-name" placeholder="例: Jira">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">URL</label>
+                            <input type="text" class="input-field tool-url" placeholder="https://...">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">ユーザーID</label>
+                            <input type="text" class="input-field tool-userid" placeholder="user@example.com">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">パスワード</label>
+                            <input type="password" class="input-field tool-password" placeholder="••••••••">
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            container.insertAdjacentHTML('beforeend', html);
+        }
+
+        function removeTool(id) {
+            const el = document.querySelector(`[data-tool-id="${id}"]`);
+            if (el) {
+                el.style.opacity = '0';
+                el.style.transform = 'translateX(20px)';
+                setTimeout(() => el.remove(), 200);
+            }
+        }
+
+        // ============ ガントチャート ============
+        function addGanttTask() {
+            const container = document.getElementById('ganttTasksContainer');
+            const id = ganttTaskCounter++;
+            
+            const html = `
+                <div class="gantt-task-row-input grid grid-cols-12 gap-2 items-center p-3 bg-gray-50 rounded-lg" data-task-id="${id}">
+                    <input type="text" class="input-field col-span-4 task-name" placeholder="タスク名" onchange="saveGanttTasks(); renderGanttChart(); updateProgressDisplay();">
+                    <input type="date" class="input-field col-span-2 task-start" onchange="saveGanttTasks(); renderGanttChart(); updateProgressDisplay();">
+                    <input type="date" class="input-field col-span-2 task-end" onchange="saveGanttTasks(); renderGanttChart(); updateProgressDisplay();">
+                    <select class="input-field col-span-2 task-status" onchange="saveGanttTasks(); renderGanttChart(); updateProgressDisplay();">
+                        <option value="not-started">⏳ 未着手</option>
+                        <option value="in-progress">🔄 進行中</option>
+                        <option value="completed">✅ 完了</option>
+                    </select>
+                    <div class="col-span-2 flex gap-2">
+                        <button onclick="removeGanttTask(${id})" class="btn btn-sm bg-red-100 text-red-600 hover:bg-red-200">削除</button>
+                    </div>
+                </div>
+            `;
+            
+            container.insertAdjacentHTML('beforeend', html);
+        }
+
+        function removeGanttTask(id) {
+            const el = document.querySelector(`[data-task-id="${id}"]`);
+            if (el) {
+                el.remove();
+                saveGanttTasks();
+                renderGanttChart();
+                updateProgressDisplay();
+            }
+        }
+
+        function saveGanttTasks() {
+            const tasks = [];
+            document.querySelectorAll('.gantt-task-row-input').forEach(row => {
+                const name = row.querySelector('.task-name').value;
+                const start = row.querySelector('.task-start').value;
+                const end = row.querySelector('.task-end').value;
+                const status = row.querySelector('.task-status').value;
+                
+                if (name.trim()) {
+                    tasks.push({ name, start, end, status });
+                }
+            });
+            appState.data.step4.ganttTasks = tasks;
+            saveToStorage();
+        }
+
+        function setGanttView(mode) {
+            appState.ganttViewMode = mode;
+            document.querySelectorAll('.view-toggle button').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent.includes(
+                    mode === 'week' ? '1週間' : mode === '2weeks' ? '2週間' : '1か月'
+                ));
+            });
+            renderGanttChart();
+        }
+
+        function renderGanttChart() {
+            saveGanttTasks();
+            const tasks = appState.data.step4.ganttTasks.filter(t => t.name && t.start && t.end);
+            const container = document.getElementById('ganttChartDisplay');
+            
+            if (tasks.length === 0) {
+                container.innerHTML = `
+                    <div class="p-8 text-center text-gray-500">
+                        <div class="text-4xl mb-2">📊</div>
+                        <p>タスクを入力するとガントチャートが表示されます</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // 日付範囲の計算
+            const allDates = tasks.flatMap(t => [new Date(t.start), new Date(t.end)]);
+            let minDate = new Date(Math.min(...allDates));
+            let maxDate = new Date(Math.max(...allDates));
+            
+            // 表示期間に応じて調整
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            switch (appState.ganttViewMode) {
+                case 'week':
+                    minDate = new Date(today);
+                    minDate.setDate(minDate.getDate() - minDate.getDay());
+                    maxDate = new Date(minDate);
+                    maxDate.setDate(maxDate.getDate() + 6);
+                    break;
+                case '2weeks':
+                    minDate = new Date(today);
+                    minDate.setDate(minDate.getDate() - minDate.getDay());
+                    maxDate = new Date(minDate);
+                    maxDate.setDate(maxDate.getDate() + 13);
+                    break;
+                case 'month':
+                    minDate = new Date(today.getFullYear(), today.getMonth(), 1);
+                    maxDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+                    break;
+            }
+
+            const days = [];
+            let current = new Date(minDate);
+            while (current <= maxDate) {
+                days.push(new Date(current));
+                current.setDate(current.getDate() + 1);
+            }
+
+            // ヘッダー生成
+            let headerHtml = '<div class="gantt-header"><div class="gantt-task-name font-semibold text-gray-700">タスク名</div><div class="gantt-timeline">';
+            days.forEach(day => {
+                const isWeekend = day.getDay() === 0 || day.getDay() === 6;
+                const isToday = day.toDateString() === today.toDateString();
+                headerHtml += `<div class="gantt-day ${isWeekend ? 'weekend' : ''} ${isToday ? 'today' : ''}" style="min-width: 40px; text-align: center; padding: 8px 4px; font-size: 10px;">
+                    <div class="font-semibold">${day.getDate()}</div>
+                    <div class="text-gray-400">${['日','月','火','水','木','金','土'][day.getDay()]}</div>
+                </div>`;
+            });
+            headerHtml += '</div></div>';
+
+            // 行生成
+            let rowsHtml = '';
+            tasks.forEach((task, index) => {
+                const taskStart = new Date(task.start);
+                const taskEnd = new Date(task.end);
+                
+                const statusColors = {
+                    'not-started': 'not-started',
+                    'in-progress': 'in-progress',
+                    'completed': 'completed'
+                };
+                
+                const statusLabels = {
+                    'not-started': '⏳ 未着手',
+                    'in-progress': '🔄 進行中',
+                    'completed': '✅ 完了'
+                };
+
+                rowsHtml += `<div class="gantt-row">
+                    <div class="gantt-task-name">
+                        <span class="status-badge ${statusColors[task.status]}">${statusLabels[task.status]}</span>
+                        <span class="truncate">${task.name}</span>
+                    </div>
+                    <div class="gantt-timeline">`;
+                
+                days.forEach((day, dayIndex) => {
+                    const isWeekend = day.getDay() === 0 || day.getDay() === 6;
+                    const isToday = day.toDateString() === today.toDateString();
+                    
+                    rowsHtml += `<div class="gantt-day ${isWeekend ? 'weekend' : ''} ${isToday ? 'today' : ''}" style="min-width: 40px;"></div>`;
+                });
+                
+                // バーの位置計算
+                const startOffset = Math.max(0, Math.floor((taskStart - minDate) / (1000 * 60 * 60 * 24)));
+                const duration = Math.ceil((taskEnd - taskStart) / (1000 * 60 * 60 * 24)) + 1;
+                const barLeft = startOffset * 40 + 4;
+                const barWidth = Math.max(duration * 40 - 8, 32);
+                
+                rowsHtml += `
+                    <div class="gantt-bar ${statusColors[task.status]}" style="left: ${barLeft}px; width: ${barWidth}px;" title="${task.name}: ${task.start} 〜 ${task.end}">
+                        ${duration}日
+                    </div>
+                </div></div>`;
+            });
+
+            container.innerHTML = headerHtml + rowsHtml;
+        }
+
+        function updateProgressDisplay() {
+            const tasks = appState.data.step4.ganttTasks;
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.status === 'completed').length;
+            const inProgress = tasks.filter(t => t.status === 'in-progress').length;
+            const notStarted = tasks.filter(t => t.status === 'not-started').length;
+            
+            const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
+            
+            document.getElementById('completionRate').textContent = `${rate}%`;
+            document.getElementById('completedCount').textContent = completed;
+            document.getElementById('inProgressCount').textContent = inProgress;
+            document.getElementById('notStartedCount').textContent = notStarted;
+            
+            // 進捗リング更新
+            const circle = document.getElementById('progressCircle');
+            const circumference = 2 * Math.PI * 35;
+            const offset = circumference - (rate / 100) * circumference;
+            circle.style.strokeDashoffset = offset;
+            
+            // 全体進捗更新
+            document.getElementById('totalProgressText').textContent = `${rate}%`;
+            document.getElementById('totalProgressBar').style.width = `${rate}%`;
+        }
+
+        function syncTasksToGantt() {
+            const taskInput = document.getElementById('taskListInput').value;
+            const tasks = taskInput.split('\n')
+                .map(line => line.replace(/^[\d\.\-\)\]\s]+/, '').trim())
+                .filter(line => line.length > 0);
+            
+            if (tasks.length === 0) {
+                showToast('タスク一覧を入力してください', 'warning');
+                return;
+            }
+
+            const container = document.getElementById('ganttTasksContainer');
+            container.innerHTML = '';
+            
+            const today = new Date();
+            tasks.forEach((task, index) => {
+                const startDate = new Date(today);
+                startDate.setDate(startDate.getDate() + index * 2);
+                const endDate = new Date(startDate);
+                endDate.setDate(endDate.getDate() + 2);
+                
+                const id = ganttTaskCounter++;
+                const html = `
+                    <div class="gantt-task-row-input grid grid-cols-12 gap-2 items-center p-3 bg-gray-50 rounded-lg" data-task-id="${id}">
+                        <input type="text" class="input-field col-span-4 task-name" value="${task}" onchange="saveGanttTasks(); renderGanttChart(); updateProgressDisplay();">
+                        <input type="date" class="input-field col-span-2 task-start" value="${startDate.toISOString().split('T')[0]}" onchange="saveGanttTasks(); renderGanttChart(); updateProgressDisplay();">
+                        <input type="date" class="input-field col-span-2 task-end" value="${endDate.toISOString().split('T')[0]}" onchange="saveGanttTasks(); renderGanttChart(); updateProgressDisplay();">
+                        <select class="input-field col-span-2 task-status" onchange="saveGanttTasks(); renderGanttChart(); updateProgressDisplay();">
+                            <option value="not-started">⏳ 未着手</option>
+                            <option value="in-progress" ${index === 0 ? 'selected' : ''}>🔄 進行中</option>
+                            <option value="completed">✅ 完了</option>
+                        </select>
+                        <div class="col-span-2 flex gap-2">
+                            <button onclick="removeGanttTask(${id})" class="btn btn-sm bg-red-100 text-red-600 hover:bg-red-200">削除</button>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+            });
+
+            saveGanttTasks();
+            renderGanttChart();
+            updateProgressDisplay();
+            showToast(`${tasks.length}件のタスクをスケジュールに反映しました`, 'success');
+        }
+
+        // ============ アジェンダ生成 ============
+        function generateAgenda() {
+            const projectName = document.getElementById('projectName')?.value || '[プロジェクト名]';
+            const clientName = document.getElementById('clientName')?.value || '[クライアント名]';
+            const overview = document.getElementById('projectOverview')?.value || '';
+            const background = document.getElementById('issueBackground')?.value || '';
+            const scope = document.getElementById('issueScope')?.value || '';
+            const tasks = appState.data.step4.ganttTasks;
+            
+            const completed = tasks.filter(t => t.status === 'completed');
+            const inProgress = tasks.filter(t => t.status === 'in-progress');
+            const notStarted = tasks.filter(t => t.status === 'not-started');
+            const completionRate = tasks.length > 0 ? Math.round((completed.length / tasks.length) * 100) : 0;
+
+            const sourceNames = appState.members.source.map(m => m.name).filter(n => n).join('、') || '未設定';
+            const targetNames = appState.members.target.map(m => m.name).filter(n => n).join('、') || '未設定';
+
+            const agenda = `【業務引き継ぎMTG アジェンダ】
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📋 プロジェクト情報
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+■ プロジェクト名：${projectName}
+■ クライアント：${clientName}
+■ 引継ぎ元：${sourceNames}
+■ 引継ぎ先：${targetNames}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📝 案件概要
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${overview || background || '（未入力）'}
+
+■ スコープ・制約事項
+${scope || '（未入力）'}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📊 進捗状況（完了率：${completionRate}%）
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ 完了タスク（${completed.length}件）
+${completed.map(t => `  ・${t.name}`).join('\n') || '  （なし）'}
+
+🔄 進行中タスク（${inProgress.length}件）
+${inProgress.map(t => `  ・${t.name}`).join('\n') || '  （なし）'}
+
+⏳ 未着手タスク（${notStarted.length}件）
+${notStarted.map(t => `  ・${t.name}`).join('\n') || '  （なし）'}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 本日のアジェンダ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+□ 完了タスクの確認
+□ 進行中タスクの状況共有
+□ 課題・リスクの確認
+□ 次回までの目標設定
+□ Q&A
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📅 次回MTG
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+日時：（調整中）
+場所：（オンライン）
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+`;
+            
+            document.getElementById('agendaContent').value = agenda;
+        }
+
+        function copyAgenda() {
+            const content = document.getElementById('agendaContent').value;
+            navigator.clipboard.writeText(content).then(() => {
+                showToast('アジェンダをコピーしました', 'success');
+            }).catch(() => {
+                showToast('コピーに失敗しました', 'error');
+            });
+        }
+
+        function sendViaGmail() {
+            const recipient = document.getElementById('agendaRecipient').value;
+            const title = document.getElementById('agendaTitle').value || '業務引き継ぎMTGアジェンダ';
+            const content = document.getElementById('agendaContent').value;
+            
+            if (!recipient) {
+                showToast('送信先メールアドレスを入力してください', 'warning');
+                return;
+            }
+
+            const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipient)}&su=${encodeURIComponent(title)}&body=${encodeURIComponent(content)}`;
+            
+            window.open(gmailUrl, '_blank');
+            showToast('Gmailを開きました', 'success');
+        }
+
+        function sendViaMailto() {
+            const recipient = document.getElementById('agendaRecipient').value;
+            const title = document.getElementById('agendaTitle').value || '業務引き継ぎMTGアジェンダ';
+            const content = document.getElementById('agendaContent').value;
+            
+            if (!recipient) {
+                showToast('送信先メールアドレスを入力してください', 'warning');
+                return;
+            }
+
+            window.location.href = `mailto:${recipient}?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(content)}`;
+        }
+
+        // ============ メンバー管理 ============
+        function openMemberModal() {
+            document.getElementById('memberModal').classList.remove('hidden');
+            document.getElementById('memberModal').classList.add('flex');
+        }
+
+        function closeMemberModal() {
+            document.getElementById('memberModal').classList.add('hidden');
+            document.getElementById('memberModal').classList.remove('flex');
+        }
+
+        function addSourceMember() {
+            const container = document.getElementById('sourceMembersContainer');
+            const id = `source-${sourceMemberCounter++}`;
+            
+            const html = `
+                <div class="member-card source" data-member-id="${id}">
+                    <button onclick="removeSourceMember('${id}')" class="absolute top-2 right-2 w-6 h-6 rounded bg-red-100 text-red-600 hover:bg-red-200 text-xs">✕</button>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">氏名</label>
+                            <input type="text" class="input-field source-name" placeholder="山田 太郎">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">メールアドレス</label>
+                            <input type="email" class="input-field source-email" placeholder="yamada@company.com">
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+        }
+
+        function removeSourceMember(id) {
+            document.querySelector(`[data-member-id="${id}"]`)?.remove();
+        }
+
+        function addTargetMember() {
+            const container = document.getElementById('targetMembersContainer');
+            const id = `target-${targetMemberCounter++}`;
+            
+            const html = `
+                <div class="member-card target" data-member-id="${id}">
+                    <button onclick="removeTargetMember('${id}')" class="absolute top-2 right-2 w-6 h-6 rounded bg-red-100 text-red-600 hover:bg-red-200 text-xs">✕</button>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">氏名</label>
+                            <input type="text" class="input-field target-name" placeholder="鈴木 花子">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">メールアドレス</label>
+                            <input type="email" class="input-field target-email" placeholder="suzuki@company.com">
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+        }
+
+        function removeTargetMember(id) {
+            document.querySelector(`[data-member-id="${id}"]`)?.remove();
+        }
+
+        function saveMemberSettings() {
+            // 引継ぎ元
+            appState.members.source = [];
+            document.querySelectorAll('.member-card.source').forEach(card => {
+                const name = card.querySelector('.source-name')?.value || '';
+                const email = card.querySelector('.source-email')?.value || '';
+                if (name || email) {
+                    appState.members.source.push({ name, email });
+                }
+            });
+            
+            // 引継ぎ先
+            appState.members.target = [];
+            document.querySelectorAll('.member-card.target').forEach(card => {
+                const name = card.querySelector('.target-name')?.value || '';
+                const email = card.querySelector('.target-email')?.value || '';
+                if (name || email) {
+                    appState.members.target.push({ name, email });
+                }
+            });
+            
+            // ヘッダー更新
+            updateHeaderMembers();
+            
+            saveToStorage();
+            closeMemberModal();
+            showToast('メンバー情報を保存しました', 'success');
+        }
+
+        function updateHeaderMembers() {
+            const sourceNames = appState.members.source.map(m => m.name).filter(n => n).join('、') || '未設定';
+            const targetNames = appState.members.target.map(m => m.name).filter(n => n).join('、') || '未設定';
+            
+            document.getElementById('headerSourceName').textContent = sourceNames;
+            document.getElementById('headerTargetName').textContent = targetNames;
+        }
+
+        // ============ Google連携 ============
+        function handleGoogleAuth() {
+            if (GOOGLE_CLIENT_ID === 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com') {
+                showToast('Google連携を使用するには、Google Cloud ConsoleでクライアントIDを取得し、設定してください', 'warning');
+                return;
+            }
+            
+            const tokenClient = google.accounts.oauth2.initTokenClient({
+                client_id: GOOGLE_CLIENT_ID,
+                scope: GOOGLE_SCOPES,
+                callback: (response) => {
+                    if (response.access_token) {
+                        appState.googleAccessToken = response.access_token;
+                        appState.googleConnected = true;
+                        updateGoogleStatus();
+                        showToast('Googleアカウントと連携しました', 'success');
+                    }
+                }
+            });
+            tokenClient.requestAccessToken();
+        }
+
+        function handleGoogleCredentialResponse(response) {
+            appState.googleConnected = true;
+            updateGoogleStatus();
+        }
+
+        function updateGoogleStatus() {
+            const statusEl = document.getElementById('googleStatus');
+            const btnEl = document.getElementById('googleConnectBtn');
+            const calStatusEl = document.getElementById('calendarStatusText');
+            const calBtnEl = document.getElementById('calendarConnectBtn');
+            
+            if (appState.googleConnected) {
+                statusEl.textContent = '✅ 接続済み';
+                statusEl.className = 'text-xs text-green-400';
+                btnEl.textContent = '連携解除';
+                btnEl.onclick = disconnectGoogle;
+                
+                calStatusEl.textContent = '✅ 接続済み';
+                calBtnEl.textContent = '連携解除';
+                calBtnEl.onclick = disconnectGoogle;
+            } else {
+                statusEl.textContent = '未接続';
+                statusEl.className = 'text-xs text-slate-400';
+                btnEl.textContent = '連携する';
+                btnEl.onclick = handleGoogleAuth;
+                
+                calStatusEl.textContent = '未接続';
+                calBtnEl.textContent = '連携する';
+                calBtnEl.onclick = connectGoogleCalendar;
+            }
+        }
+
+        function disconnectGoogle() {
+            appState.googleConnected = false;
+            appState.googleAccessToken = null;
+            updateGoogleStatus();
+            showToast('Google連携を解除しました', 'info');
+        }
+
+        function connectGoogleCalendar() {
+            handleGoogleAuth();
+        }
+
+        function addAttendee() {
+            const container = document.getElementById('mtgAttendeesContainer');
+            container.insertAdjacentHTML('beforeend', `
+                <div class="flex gap-2">
+                    <input type="email" class="input-field flex-1 attendee-email" placeholder="参加者のメールアドレス">
+                    <button onclick="this.parentElement.remove()" class="btn btn-sm bg-red-100 text-red-600">✕</button>
+                </div>
+            `);
+        }
+
+        function createCalendarEvent() {
+            if (!appState.googleConnected) {
+                showToast('Googleカレンダーと連携してください', 'warning');
+                return;
+            }
+
+            const title = document.getElementById('mtgTitle').value || '業務引継ぎMTG';
+            const startTime = document.getElementById('mtgStartTime').value;
+            const endTime = document.getElementById('mtgEndTime').value;
+            const description = document.getElementById('mtgDescription').value;
+            
+            if (!startTime || !endTime) {
+                showToast('開始日時と終了日時を入力してください', 'warning');
+                return;
+            }
+
+            const attendees = [];
+            document.querySelectorAll('.attendee-email').forEach(input => {
+                if (input.value) {
+                    attendees.push({ email: input.value });
+                }
+            });
+
+            // Google Calendar API呼び出し
+            const event = {
+                summary: title,
+                description: description,
+                start: { dateTime: new Date(startTime).toISOString(), timeZone: 'Asia/Tokyo' },
+                end: { dateTime: new Date(endTime).toISOString(), timeZone: 'Asia/Tokyo' },
+                attendees: attendees
+            };
+
+            fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${appState.googleAccessToken}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(event)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.id) {
+                    showToast('カレンダーに登録しました', 'success');
+                } else {
+                    throw new Error(data.error?.message || '登録に失敗しました');
+                }
+            })
+            .catch(error => {
+                showToast(`エラー: ${error.message}`, 'error');
+            });
+        }
+
+        function openGoogleCalendar() {
+            window.open('https://calendar.google.com', '_blank');
+        }
+
+        // ============ データ保存・復元 ============
+        function saveToStorage() {
+            try {
+                localStorage.setItem('handoverAppData', JSON.stringify(appState));
+            } catch (e) {
+                console.error('保存エラー:', e);
+            }
+        }
+
+        function loadFromStorage() {
+            try {
+                const data = localStorage.getItem('handoverAppData');
+                if (data) {
+                    const parsed = JSON.parse(data);
+                    Object.assign(appState, parsed);
+                    restoreFormData();
+                    updateHeaderMembers();
+                    showToast('前回のデータを復元しました', 'info');
+                }
+            } catch (e) {
+                console.error('復元エラー:', e);
+            }
+        }
+
+        function saveCurrentStepData() {
+            switch (appState.currentStep) {
+                case 1: saveStep1(); break;
+                case 2: saveStep2(); break;
+                case 3: saveStep3(); break;
+                case 4: saveStep4(); break;
+                case 5: saveStep5(); break;
+            }
+        }
+
+        function saveStep1() {
+            appState.data.step1.projectName = document.getElementById('projectName')?.value || '';
+            appState.data.step1.clientName = document.getElementById('clientName')?.value || '';
+            appState.data.step1.overview = document.getElementById('projectOverview')?.value || '';
+            appState.data.step1.summary = document.getElementById('documentSummary')?.value || '';
+            saveToStorage();
+        }
+
+        function saveStep2() {
+            appState.data.step2.background = document.getElementById('issueBackground')?.value || '';
+            appState.data.step2.scope = document.getElementById('issueScope')?.value || '';
+            appState.data.step2.troubles = document.getElementById('issueTroubles')?.value || '';
+            appState.data.step2.dependencies = document.getElementById('issueDependencies')?.value || '';
+            saveToStorage();
+        }
+
+        function saveStep3() {
+            appState.data.step3.tasks = document.getElementById('taskListInput')?.value || '';
+            saveToStorage();
+        }
+
+        function saveStep4() {
+            saveGanttTasks();
+        }
+
+        function saveStep5() {
+            appState.data.step5.title = document.getElementById('agendaTitle')?.value || '';
+            appState.data.step5.meetingTime = document.getElementById('agendaMeetingTime')?.value || '';
+            appState.data.step5.recipient = document.getElementById('agendaRecipient')?.value || '';
+            appState.data.step5.content = document.getElementById('agendaContent')?.value || '';
+            saveToStorage();
+        }
+
+        function restoreFormData() {
+            // Step 1
+            if (appState.data.step1.projectName) document.getElementById('projectName').value = appState.data.step1.projectName;
+            if (appState.data.step1.clientName) document.getElementById('clientName').value = appState.data.step1.clientName;
+            if (appState.data.step1.overview) document.getElementById('projectOverview').value = appState.data.step1.overview;
+            if (appState.data.step1.summary) document.getElementById('documentSummary').value = appState.data.step1.summary;
+            
+            // Step 2
+            if (appState.data.step2.background) document.getElementById('issueBackground').value = appState.data.step2.background;
+            if (appState.data.step2.scope) document.getElementById('issueScope').value = appState.data.step2.scope;
+            if (appState.data.step2.troubles) document.getElementById('issueTroubles').value = appState.data.step2.troubles;
+            if (appState.data.step2.dependencies) document.getElementById('issueDependencies').value = appState.data.step2.dependencies;
+            
+            // Step 3
+            if (appState.data.step3.tasks) document.getElementById('taskListInput').value = appState.data.step3.tasks;
+            
+            // Step 4 - ガントチャートタスク復元
+            if (appState.data.step4.ganttTasks && appState.data.step4.ganttTasks.length > 0) {
+                const container = document.getElementById('ganttTasksContainer');
+                container.innerHTML = '';
+                
+                appState.data.step4.ganttTasks.forEach((task, index) => {
+                    const id = ganttTaskCounter++;
+                    const html = `
+                        <div class="gantt-task-row-input grid grid-cols-12 gap-2 items-center p-3 bg-gray-50 rounded-lg" data-task-id="${id}">
+                            <input type="text" class="input-field col-span-4 task-name" value="${task.name}" onchange="saveGanttTasks(); renderGanttChart(); updateProgressDisplay();">
+                            <input type="date" class="input-field col-span-2 task-start" value="${task.start}" onchange="saveGanttTasks(); renderGanttChart(); updateProgressDisplay();">
+                            <input type="date" class="input-field col-span-2 task-end" value="${task.end}" onchange="saveGanttTasks(); renderGanttChart(); updateProgressDisplay();">
+                            <select class="input-field col-span-2 task-status" onchange="saveGanttTasks(); renderGanttChart(); updateProgressDisplay();">
+                                <option value="not-started" ${task.status === 'not-started' ? 'selected' : ''}>⏳ 未着手</option>
+                                <option value="in-progress" ${task.status === 'in-progress' ? 'selected' : ''}>🔄 進行中</option>
+                                <option value="completed" ${task.status === 'completed' ? 'selected' : ''}>✅ 完了</option>
+                            </select>
+                            <div class="col-span-2 flex gap-2">
+                                <button onclick="removeGanttTask(${id})" class="btn btn-sm bg-red-100 text-red-600 hover:bg-red-200">削除</button>
+                            </div>
+                        </div>
+                    `;
+                    container.insertAdjacentHTML('beforeend', html);
+                });
+            }
+            
+            // Step 5
+            if (appState.data.step5.title) document.getElementById('agendaTitle').value = appState.data.step5.title;
+            if (appState.data.step5.meetingTime) document.getElementById('agendaMeetingTime').value = appState.data.step5.meetingTime;
+            if (appState.data.step5.recipient) document.getElementById('agendaRecipient').value = appState.data.step5.recipient;
+            if (appState.data.step5.content) document.getElementById('agendaContent').value = appState.data.step5.content;
+        }
+
+        // ============ 引継ぎ完了 ============
+        function completeHandover() {
+            saveCurrentStepData();
+            showToast('🎉 業務引継ぎが完了しました！お疲れ様でした', 'success');
+            
+            // 完了記録
+            appState.completedAt = new Date().toISOString();
+            saveToStorage();
+        }
+
+        // ============ プロセスフローハイライト ============
+        function highlightProcess(step) {
+            document.querySelectorAll('.process-node').forEach(node => {
+                node.classList.remove('active');
+                if (parseInt(node.dataset.step) === step) {
+                    node.classList.add('active');
+                }
+            });
+            showStep(step);
+        }
+    </script>
+</body>
+</html>
